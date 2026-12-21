@@ -24,6 +24,8 @@ Notable changes to Scribble Lab are recorded here.
 
 ### Changed
 
+- Scribble Dynamics v7 steadies high-readability cursive around the baseline, varies slant and spacing between words, and smooths small bends. The new word spacing can change line breaks for existing seeds.
+
 - Scribble Dynamics v6 joins neighboring lowercase strokes at their varied positions. Corrected glyph widths and closer cursive spacing can change wrapping for existing seeds.
 
 - Letter size now remains independent when Expected Readability or the sample seed changes
@@ -55,6 +57,8 @@ First tagged public release.
 - Developer contribution guides, roadmap, technical article, and license rationale
 
 ### Changed
+
+- Scribble Dynamics v7 steadies high-readability cursive around the baseline, varies slant and spacing between words, and smooths small bends. The new word spacing can change line breaks for existing seeds.
 
 - Increased maximum readability while retaining the existing 0 to 100 control range and its established behavior through 90 percent
 - Reused Unicode segmentation and glyph measurements to reduce long-document style-switch latency
