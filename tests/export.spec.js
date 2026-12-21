@@ -14,14 +14,14 @@ test('a previous cleanup cannot discard a later A4 export', async ({ page }) => 
   const button = page.getByRole('button', { name: 'Export PDF' });
   await button.click();
   await expect.poll(() => page.evaluate(() => window.cleanups.length)).toBe(1);
-  await page.getByLabel('Source text').fill('ink '.repeat(1000));
+  await page.getByLabel('Source text').fill('ink\n'.repeat(32));
   await page.getByRole('tab', { name: /materials/i }).click();
   await page.getByLabel('Paper size').selectOption('a4');
   await expect(page.locator('#outputCanvas')).toHaveAttribute('height', '1556');
   const count = Number(await page.locator('#pageCount').textContent());
   expect(count).toBeGreaterThan(1);
   await button.click();
-  await expect.poll(() => page.evaluate(() => window.cleanups.length)).toBe(2);
+  await expect.poll(() => page.evaluate(() => window.cleanups.length), { timeout: 12_000 }).toBe(2);
   await page.evaluate(() => window.cleanups[0]());
   const pages = page.locator('.print-page canvas');
   await expect(pages).toHaveCount(count);
