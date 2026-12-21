@@ -74,3 +74,12 @@ test('variant selection returns distinct allographs and identifies exit anchors'
   const lowExit = getStrokeGlyph('a', 'simplex', 'cursive', 0);
   assert.equal(lowExit.exitType, 'low');
 });
+
+test('simplex cursive preserves lowercase bowls, descenders and the ASCII tail', () => {
+  const ys = letter => getStrokeGlyph(letter).paths.flat().map(point => point[1]);
+  for (const letter of 'ouvwx') assert.ok(Math.min(...ys(letter)) >= 12, letter);
+  for (const letter of 'pqyz') assert.ok(Math.max(...ys(letter)) > 22, letter);
+  assert.ok(Math.min(...ys('t')) < 5);
+  assert.notDeepEqual(getStrokeGlyph('o').paths, getStrokeGlyph('C').paths);
+  assert.deepEqual(getStrokeGlyph('|').paths, [[[4, -3], [4, 29]]]);
+});

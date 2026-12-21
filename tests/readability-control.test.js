@@ -46,7 +46,7 @@ test('readability labels communicate the full slider range', () => {
   assert.equal(readabilityLabel(100), 'Very clear');
 });
 
-test('cursive readability receives a deterministic legibility correction between the endpoints', () => {
+test('cursive readability receives a deterministic legibility correction with closer joins', () => {
   const print = deriveReadabilityAdjustments(65, 43182, 'print');
   const cursive = deriveReadabilityAdjustments(65, 43182, 'cursive');
   const replay = deriveReadabilityAdjustments(65, 43182, 'cursive');
@@ -61,7 +61,7 @@ test('cursive readability receives a deterministic legibility correction between
   );
   assert.deepEqual(
     deriveReadabilityAdjustments(100, 43182, 'cursive'),
-    deriveReadabilityAdjustments(100, 43182, 'print'),
+    { ...deriveReadabilityAdjustments(100, 43182, 'print'), spacing: 4, connection: 65 },
   );
 });
 

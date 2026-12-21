@@ -63,12 +63,19 @@ export function deriveReadabilityAdjustments(value, seed, writingStyle = 'print'
     construction: clarity >= 0.42 ? 'simplex' : 'complex',
   };
 
+  // Script already has entry and exit strokes. Keep a visible word gap
+  // while letting adjacent lowercase strokes meet at high readability.
+  const script = writingStyle === 'cursive';
+  if (script && level > 0) {
+    adjustments.spacing = Math.round(mix(-1, 3, clarity));
+    adjustments.connection = Math.round(mix(82, 69, clarity));
+  }
   const maximumClarity = clamp((baseClarity - 0.9) / 0.1, 0, 1) ** 2;
   if (maximumClarity === 0) return adjustments;
 
   return {
     lineHeight: Number(mix(adjustments.lineHeight, 1.96, maximumClarity).toFixed(2)),
-    spacing: Math.round(mix(adjustments.spacing, 10, maximumClarity)),
+    spacing: Math.round(mix(adjustments.spacing, script ? 4 : 10, maximumClarity)),
     speed: Math.round(mix(adjustments.speed, 88, maximumClarity)),
     shakiness: Math.round(mix(adjustments.shakiness, 0, maximumClarity)),
     pressure: Math.round(mix(adjustments.pressure, 72, maximumClarity)),
@@ -76,7 +83,7 @@ export function deriveReadabilityAdjustments(value, seed, writingStyle = 'print'
     grip: Math.round(mix(adjustments.grip, 48, maximumClarity)),
     wristAngle: Math.round(mix(adjustments.wristAngle, 0, maximumClarity)) || 0,
     slant: Math.round(mix(adjustments.slant, 2, maximumClarity)),
-    connection: Math.round(mix(adjustments.connection, 4, maximumClarity)),
+    connection: Math.round(mix(adjustments.connection, script ? 65 : 4, maximumClarity)),
     reservoir: Math.round(mix(adjustments.reservoir, 100, maximumClarity)),
     wristSupport: true,
     construction: 'simplex',
