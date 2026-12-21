@@ -1,6 +1,6 @@
 import { getStrokeGlyph, measureStrokeGlyph, strokeScale } from './stroke-font.js';
 
-export const PROFILE_VERSION = 5;
+export const PROFILE_VERSION = 6;
 export const DOCUMENT_PAGE_WIDTH = 1100;
 export const DOCUMENT_PAGE_HEIGHT = 1424;
 export const DOCUMENT_PAGE_MARGIN = 84;
@@ -575,15 +575,15 @@ function applyScannedDocument(ctx, width, height, profile, pageIndex) {
 
 function instrumentStyle(profile) {
   if (profile.instrument === 'pencil') {
-    return { alpha: 0.7, width: 0.92, layers: 2, blur: 0, spread: 0.24, grain: 0.2 };
+    return { alpha: 0.7, width: 0.92, layers: 2, spread: 0.24, grain: 0.2 };
   }
   if (profile.instrument === 'marker') {
-    return { alpha: 0.76, width: 3.15, layers: 2, blur: 0.35, spread: 0.48, grain: 0.02 };
+    return { alpha: 0.76, width: 3.15, layers: 2, spread: 0.48, grain: 0.02 };
   }
   if (profile.penKind === 'fountain') {
-    return { alpha: 0.92, width: 1.48, layers: 2, blur: 0, spread: 0.12, grain: 0.02 };
+    return { alpha: 0.92, width: 1.48, layers: 2, spread: 0.12, grain: 0.02 };
   }
-  return { alpha: 0.9, width: 1.24, layers: 1, blur: 0, spread: 0, grain: 0.03 };
+  return { alpha: 0.9, width: 1.24, layers: 1, spread: 0, grain: 0.03 };
 }
 
 function drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, instanceIndex = 0) {
@@ -609,7 +609,6 @@ function drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, inst
   ctx.rotate(rotation);
   ctx.scale(state.scaleX, state.scaleY);
   ctx.transform(1, 0, dynamics.shear + writer.shearOffset, 1, 0, 0);
-  ctx.filter = style.blur ? `blur(${style.blur}px)` : 'none';
   ctx.strokeStyle = profile.inkColor;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -657,6 +656,28 @@ function drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, inst
     }
   }
   ctx.restore();
+
+  // Use the actual varied strokes near the x-height, excluding dots and descenders.
+  if (profile.writingStyle !== 'cursive' || !/^[a-z]$/.test(glyph.base)) return;
+  let left;
+  let right;
+  for (const path of paths) {
+    for (const point of path) {
+      if (point[1] < 15 || point[1] > 20) continue;
+      if (!left || point[0] < left[0]) left = point;
+      if (!right || point[0] > right[0]) right = point;
+    }
+  }
+  if (!left) return;
+  const project = ([x, y]) => {
+    const dy = (y - 22) * scale;
+    const dx = (x * scale + dy * (dynamics.shear + writer.shearOffset)) * state.scaleX;
+    return {
+      x: item.x + state.x + dx * Math.cos(rotation) - dy * state.scaleY * Math.sin(rotation),
+      y: item.y + state.y + dx * Math.sin(rotation) + dy * state.scaleY * Math.cos(rotation),
+    };
+  };
+  return { entry: project(left), exit: project(right), line: item.line };
 }
 
 function nextWriterState(previous, dynamics, writer, rng) {
@@ -673,28 +694,15 @@ function nextWriterState(previous, dynamics, writer, rng) {
   };
 }
 
-function canConnect(previous, current) {
-  return previous
-    && previous.line === current.line
-    && /^[\p{L}\p{N}]$/u.test(previous.glyph)
-    && /^[\p{L}\p{N}]$/u.test(current.glyph);
-}
-
-function drawConnector(ctx, previous, current, previousState, state, profile, dynamics, rng, style) {
-  const connectionChance = (profile.connection / 100) * (0.38 + (profile.speed / 100) * 0.54);
-  if (profile.writingStyle !== 'cursive' || !canConnect(previous, current) || rng() > connectionChance) return;
-
-  const prevGlyphData = getStrokeGlyph(previous.glyph, profile.construction, profile.writingStyle);
-  const highExit = prevGlyphData.exitType === 'high';
-
-  const startX = previous.x + previousState.x + previous.width * 0.72;
-  const endX = current.x + state.x + Math.min(3, current.width * 0.08);
-  const baseline = current.y - profile.size * 0.16;
-  const startY = highExit
-    ? baseline + previousState.y - profile.size * 0.36
-    : baseline + previousState.y;
-
-  const lift = (rng() - 0.5) * dynamics.jitter * 1.8;
+function drawConnector(ctx, previous, current, profile, dynamics, rng, style) {
+  if (!previous || !current || previous.line !== current.line) return;
+  const chance = (profile.connection / 100) * (0.38 + (profile.speed / 100) * 0.54);
+  if (rng() >= chance) return;
+  const { x: startX, y: startY } = previous.exit;
+  const { x: endX, y: endY } = current.entry;
+  const gap = endX - startX;
+  if (gap <= 0 || gap > profile.size * 0.55) return;
+  const lift = Math.min(gap * 0.32, profile.size * 0.08) + (rng() - 0.5) * dynamics.jitter;
   ctx.save();
   ctx.strokeStyle = profile.inkColor;
   ctx.globalAlpha = style.alpha * (0.38 + dynamics.pressureFloor * 0.34) * (0.72 + profile.reservoir / 360);
@@ -706,9 +714,9 @@ function drawConnector(ctx, previous, current, previousState, state, profile, dy
     startX + (endX - startX) * 0.36,
     startY + lift,
     startX + (endX - startX) * 0.68,
-    baseline + state.y - lift,
+    endY + lift,
     endX,
-    baseline + state.y,
+    endY,
   );
   ctx.stroke();
   ctx.restore();
@@ -797,8 +805,7 @@ export function createHandwritingDocument(text, inputProfile = {}) {
         scaleX: writer.widthScale,
         scaleY: writer.heightScale,
       };
-      let previousItem = null;
-      let previousState = state;
+      let previousAnchors;
       let previousLine = pages[pageIndex][0]?.line ?? 1;
 
       for (const item of pages[pageIndex]) {
@@ -807,11 +814,10 @@ export function createHandwritingDocument(text, inputProfile = {}) {
           state.x *= 0.2;
           previousLine = item.line;
         }
-        previousState = state;
         state = nextWriterState(state, dynamics, writer, rng);
-        drawConnector(ctx, previousItem, item, previousState, state, profile, dynamics, rng, style);
-        drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, item.instanceIndex);
-        previousItem = item.glyph.trim() ? item : null;
+        const anchors = drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, item.instanceIndex);
+        drawConnector(ctx, previousAnchors, anchors, profile, dynamics, rng, style);
+        previousAnchors = anchors;
       }
 
       applyForegroundDamage(ctx, pageWidth, pageHeight, profile, pageIndex);

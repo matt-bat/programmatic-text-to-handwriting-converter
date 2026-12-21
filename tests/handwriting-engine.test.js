@@ -272,3 +272,15 @@ test('kinematic stroke warping generates distinct point paths across letter inst
   assert.notDeepEqual(instance1, instance2);
   assert.ok(Math.abs(instance1[0][1][0] - instance2[0][1][0]) > 0.1);
 });
+
+test('A4 paginates the same lines reproducibly with more room than Letter', () => {
+  const source = 'one line\n'.repeat(100);
+  const letter = createHandwritingDocument(source);
+  const a4 = () => createHandwritingDocument(source, { pageSize: 'a4' });
+  const first = a4();
+  assert.equal(letter.pageSize, 'letter');
+  assert.equal(first.lineCount, letter.lineCount);
+  assert.ok(first.linesPerPage > letter.linesPerPage);
+  assert.equal(first.pageCount, Math.ceil(first.lineCount / first.linesPerPage));
+  assert.equal(first.pageCount, a4().pageCount);
+});

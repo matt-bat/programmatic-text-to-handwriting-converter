@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renderer checks | Scribble Lab</title>
+<style>
+  body { margin: 2rem auto; max-width: 74rem; padding: 0 1rem; font: 1rem/1.5 system-ui; color: #183d40; background: #f4f3ec }
+  button { background: #145449; color: white; padding: .75rem 1rem; border: none; border-radius: .4rem; font: inherit; cursor: pointer }
+  pre { overflow: auto; background: white; padding: 1rem }
+  section { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 1rem }
+  figure { margin: 0 }
+  canvas { display: block; width: 100%; margin-top: .4rem }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem }
+</style>
+<h1>Scribble Lab · Renderer checks</h1>
+<button id="run">Benchmark 1k, 10k and 50k graphemes</button>
+<pre id="report" role="status">Runs locally with generated text. Median of five runs after warm-up.</pre>
+<p>Compare repeated strokes, joins and similar letter shapes against this text.</p>
+<p id="sample"></p>
+<main></main>
+<script type="module" src="./render-checks.js"></script>
+</html>

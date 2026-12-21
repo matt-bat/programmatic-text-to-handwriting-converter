@@ -53,7 +53,7 @@ Run deterministic unit and syntax checks with `npm run check`. The full Playwrig
 5. **Vary each character instance.** A seed derived from the document seed, character, and position bends and shifts the glyph's stroke points. Two instances of the same letter keep the same underlying construction but do not have identical geometry.
 6. **Carry motion forward.** Position, baseline drift, rotation, width, height, and pressure phase are blended from one glyph to the next. This correlated state makes nearby letters feel as though they came from one moving hand instead of receiving unrelated random jitter.
 7. **Apply the physical controls.** Speed, shakiness, grip, wrist support, wrist angle, slant, spacing, and pressure become bounded coefficients for drift, shear, rotation, deformation, and stroke width. The Expected Readability control coordinates these values for users who do not want to tune them individually.
-8. **Add cursive connections.** In cursive mode, eligible neighboring letters can receive seeded curved connectors. Their frequency responds to the connection and speed controls. Print mode suppresses them.
+8. **Add cursive connections.** In cursive mode, nearby lowercase letters can receive seeded curved connectors that follow their actual stroke positions. Their frequency responds to the connection and speed controls. Print mode suppresses them.
 9. **Simulate the writing material.** Every path is traversed segment by segment. Ballpoint, fountain pen, pencil, and marker settings change width, layers, spread, opacity, grain, nib direction, and ink continuity. Reservoir level can introduce deterministic thinning or skipped segments.
 10. **Draw the paper and document damage.** Canvas 2D paints ruled, grid, plain, colored, ivory, bright, or recycled stock. Seeded layers can add fibers, crumpling, fold creases, water or coffee staining, soot, heat discoloration, and high-severity edge burn-through. Damage can sit above ink so degraded areas are genuinely harder to transcribe.
 11. **Simulate transfer and scanning.** Line consistency controls intermittent pigment transfer. Optional scanned-document mode converts the result to monochrome and applies quality-dependent contrast, noise, and scanner streaks.
@@ -90,6 +90,7 @@ Please use Scribble Lab for synthetic document creation, education, accessibilit
 - Every character instance receives seeded geometric deformation.
 - Correlated writer state preserves overall consistency across a sample.
 - Repeated letters vary without losing their recognizable construction.
+- [Compare cursive and print samples or benchmark long documents locally](docs/contributing/rendering-changes.md#compare-readability-and-benchmark-long-documents).
 - Expected Readability coordinates several physical parameters through one approachable 0 to 100 control, with an extra clarity finish in the final ten percent.
 - Detailed controls model speed, pressure, grip tension, wrist angle, slant, spacing, connection, and reservoir level.
 - Ballpoint, fountain pen, pencil, and marker models respond differently along each stroke.

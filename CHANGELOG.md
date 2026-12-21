@@ -4,7 +4,15 @@ Notable changes to Scribble Lab are recorded here.
 
 ## Unreleased
 
+### Fixed
+
+- Restored the lowercase Simplex o and missing q. Characters after q now use their own outlines.
+- PDF preparation and printing failures release temporary pages and allow retry. Old cleanup callbacks cannot clear subsequent exports.
+- Marker strokes retain layered edges without filtering each individual segment.
+
 ### Added
+
+- Fixed-seed cursive and print comparisons, an opt-in 50,000-grapheme benchmark and physical PDF size checks
 
 - Letter, A4, Legal, 5 × 7 card, business-card, and square document formats with matching paged preview and print geometry
 - Ruled, grid, off-white printer, colored, ivory, bright, and recycled paper options
@@ -15,6 +23,8 @@ Notable changes to Scribble Lab are recorded here.
 - Corporate licensing contact guidance for organizations that need a more permissive agreement
 
 ### Changed
+
+- Scribble Dynamics v6 joins neighboring lowercase strokes at their varied positions. Corrected glyph widths and closer cursive spacing can change wrapping for existing seeds.
 
 - Letter size now remains independent when Expected Readability or the sample seed changes
 - Maximum-readability cursive reduces high-frequency shape and instance variation while preserving seeded writer character

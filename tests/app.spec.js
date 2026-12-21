@@ -8,7 +8,7 @@ async function canvasFingerprint(page) {
     const context = canvas.getContext('2d');
     const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
     let hash = 2166136261;
-    for (let index = 0; index < data.length; index += 997) {
+    for (let index = 0; index < data.length; index += 37) {
       hash ^= data[index];
       hash = Math.imul(hash, 16777619);
     }
@@ -223,7 +223,7 @@ test('expected readability coordinates legibility controls without changing the 
   expect(await captureSettings()).toEqual({
     size: low.size,
     lineHeight: '1.96',
-    spacing: '10',
+    spacing: '4',
     speed: '88',
     shakiness: '0',
     pressure: '72',
@@ -231,7 +231,7 @@ test('expected readability coordinates legibility controls without changing the 
     grip: '48',
     wristAngle: '0',
     slant: '2',
-    connection: '4',
+    connection: '65',
     reservoir: '100',
     wristSupport: true,
     construction: 'simplex',
@@ -482,13 +482,13 @@ test('visible workflows have no automated WCAG A or AA violations', async ({ pag
   expect(dialog.violations).toEqual([]);
 });
 
-test('runtime is self-contained with no external requests', async ({ page }) => {
+test('runtime is self-contained with no external requests', async ({ page, baseURL }) => {
   const externalRequests = [];
   const failedResponses = [];
   const pageErrors = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.origin !== 'http://127.0.0.1:4173') externalRequests.push(request.url());
+    if (url.origin !== new URL(baseURL).origin) externalRequests.push(request.url());
   });
   page.on('response', (response) => {
     if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
@@ -554,7 +554,9 @@ test('untrusted text and profile names remain inert under the page security poli
 
 test('meaningful parameter changes produce visibly distinct handwriting', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.getByLabel('Source text').fill('minimum rhythm minimum rhythm\nminimum rhythm minimum rhythm');
+  const sample = 'minimum rhythm minimum rhythm\nminimum rhythm minimum rhythm';
+  await page.getByLabel('Source text').fill(sample);
+  await expect(page.locator('#characterCount')).toHaveText(String(sample.length));
   await expect(page.locator('#previewSubtitle')).toContainText('seed 43182');
 
   const setValue = async (id, value) => {
