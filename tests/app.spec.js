@@ -554,7 +554,9 @@ test('untrusted text and profile names remain inert under the page security poli
 
 test('meaningful parameter changes produce visibly distinct handwriting', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.getByLabel('Source text').fill('minimum rhythm minimum rhythm\nminimum rhythm minimum rhythm');
+  const sample = 'minimum rhythm minimum rhythm\nminimum rhythm minimum rhythm';
+  await page.getByLabel('Source text').fill(sample);
+  await expect(page.locator('#characterCount')).toHaveText(String(sample.length));
   await expect(page.locator('#previewSubtitle')).toContainText('seed 43182');
 
   const setValue = async (id, value) => {
