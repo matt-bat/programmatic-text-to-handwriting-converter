@@ -516,33 +516,49 @@ elements.newSeedButton.addEventListener('click', () => {
   applyReadabilityPreset({ announce: false });
 });
 
+let releasePreviousPrint = null;
+
 elements.pdfButton.addEventListener('click', async () => {
   render();
   const exportDocument = currentDocument;
   elements.pdfButton.disabled = true;
   elements.engineStatus.textContent = 'Preparing PDF';
   setSystemMessage(`Preparing ${exportDocument.pageCount.toLocaleString()} PDF ${exportDocument.pageCount === 1 ? 'page' : 'pages'}`);
-  elements.printDocument.replaceChildren();
-  elements.printDocument.style.setProperty('--print-page-width', exportDocument.printWidth);
-  elements.printDocument.style.setProperty('--print-page-height', exportDocument.printHeight);
-  setPrintPageSize(exportDocument);
-  for (let pageIndex = 0; pageIndex < exportDocument.pageCount; pageIndex += 1) {
-    const page = document.createElement('div');
-    page.className = 'print-page';
-    const canvas = document.createElement('canvas');
-    canvas.setAttribute('aria-hidden', 'true');
-    exportDocument.renderPage(canvas, pageIndex);
-    page.append(canvas);
-    elements.printDocument.append(page);
-    if (pageIndex % 2 === 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+  releasePreviousPrint?.();
+  let cleanupTimer;
+  const release = () => {
+    if (releasePreviousPrint !== release) return;
+    window.clearTimeout(cleanupTimer);
+    window.removeEventListener('afterprint', release);
+    elements.printDocument.replaceChildren();
+    releasePreviousPrint = null;
+  };
+  releasePreviousPrint = release;
+  try {
+    elements.printDocument.style.setProperty('--print-page-width', exportDocument.printWidth);
+    elements.printDocument.style.setProperty('--print-page-height', exportDocument.printHeight);
+    setPrintPageSize(exportDocument);
+    for (let pageIndex = 0; pageIndex < exportDocument.pageCount; pageIndex += 1) {
+      const page = document.createElement('div');
+      page.className = 'print-page';
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('aria-hidden', 'true');
+      exportDocument.renderPage(canvas, pageIndex);
+      page.append(canvas);
+      elements.printDocument.append(page);
+      if (pageIndex % 2 === 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    setSystemMessage('Print dialog opened. Choose “Save as PDF”');
+    window.addEventListener('afterprint', release, { once: true });
+    window.print();
+    if (releasePreviousPrint === release) cleanupTimer = window.setTimeout(release, 60_000);
+  } catch {
+    release();
+    setSystemMessage('PDF export failed. Try again or split the document into smaller parts.');
+  } finally {
+    elements.engineStatus.textContent = 'Ready';
+    elements.pdfButton.disabled = false;
   }
-  setSystemMessage('Print dialog opened. Choose “Save as PDF”');
-  elements.engineStatus.textContent = 'Ready';
-  elements.pdfButton.disabled = false;
-  const releasePrintPages = () => elements.printDocument.replaceChildren();
-  window.addEventListener('afterprint', releasePrintPages, { once: true });
-  window.print();
-  window.setTimeout(releasePrintPages, 60_000);
 });
 
 elements.metadataButton.addEventListener('click', () => {
