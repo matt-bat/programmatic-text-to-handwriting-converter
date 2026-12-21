@@ -1,6 +1,6 @@
 import { getStrokeGlyph, measureStrokeGlyph, strokeScale } from './stroke-font.js';
 
-export const PROFILE_VERSION = 6;
+export const PROFILE_VERSION = 7;
 export const DOCUMENT_PAGE_WIDTH = 1100;
 export const DOCUMENT_PAGE_HEIGHT = 1424;
 export const DOCUMENT_PAGE_MARGIN = 84;
@@ -169,6 +169,8 @@ export function deriveDynamics(input) {
   const instrument = profile.instrument === 'marker' ? 0.72 : profile.instrument === 'pencil' ? 1.14 : 1;
   const maximumClarity = clamp((profile.readability - 72) / 28, 0, 1);
   return {
+    // Blend in a steadier hand without a jump at the 90% preset.
+    fluency: profile.writingStyle === 'cursive' ? clamp((profile.readability - 80) / 10, 0, 1) : 0,
     jitter: (0.3 + shake * 2.9 + gripDistance * 0.72) * support * surface * instrument,
     drift: (0.4 + (1 - speed) * 1.45) * support,
     trackingNoise: 0.18 + shake * 0.72 + speed * 0.2,
@@ -182,7 +184,7 @@ export function deriveDynamics(input) {
   };
 }
 
-export function varyStrokePathsKinematic(paths, amount, rng, instanceSeed = 0) {
+export function varyStrokePathsKinematic(paths, amount, rng, instanceSeed = 0, fluency = 0) {
   const strength = clamp(Number(amount) || 0.8, 0.2, 4);
   const instRng = createRng(`warp:${instanceSeed}`);
 
@@ -201,7 +203,7 @@ export function varyStrokePathsKinematic(paths, amount, rng, instanceSeed = 0) {
     let cumDx = 0;
     let cumDy = 0;
 
-    return path.map((point, index) => {
+    const varied = path.map((point, index) => {
       const progress = index / Math.max(1, path.length - 1);
       const wave = Math.sin(progress * Math.PI * freqX + phaseShift);
       const waveY = Math.cos(progress * Math.PI * freqY + phaseShift);
@@ -212,8 +214,21 @@ export function varyStrokePathsKinematic(paths, amount, rng, instanceSeed = 0) {
       const arc = Math.sin(progress * Math.PI);
 
       const px = point[0] * scaleX + pathShiftX + bendX * arc + wave * strength * 0.9 + cumDx;
-      const py = point[1] * scaleY + pathShiftY + bendY * arc + waveY * strength * 0.7 + cumDy;
+      // Scale around the baseline so taller letters don't sink below their neighbors.
+      const py = point[1] * scaleY + fluency * 22 * (1 - scaleY) + pathShiftY + bendY * arc + waveY * strength * 0.7 + cumDy;
       return [px, py];
+    });
+    if (!fluency || varied.length < 4) return varied;
+    // Relax small zigzags without rounding off reversals or shifting endpoints.
+    return varied.map(([x, y], i) => {
+      if (!i || i === varied.length - 1) return varied[i];
+      const [ax, ay] = varied[i - 1];
+      const [bx, by] = varied[i + 1];
+      if ((x - ax) * (bx - x) + (y - ay) * (by - y) <= 0) return varied[i];
+      const dx = ax + bx - 2 * x;
+      const dy = ay + by - 2 * y;
+      const weight = fluency * Math.min(0.18, 0.32 / Math.max(1, Math.hypot(dx, dy)));
+      return [x + weight * dx, y + weight * dy];
     });
   });
 }
@@ -238,6 +253,7 @@ export function layoutText(text, measure, options = {}) {
   const fontSize = options.fontSize ?? 34;
   const lineHeight = options.lineHeight ?? 1.62;
   const spacing = options.spacing ?? 3;
+  const gapRng = options.fluency ? createRng(`gaps:${options.seed}`) : null;
   const usable = width - margin * 2;
   const glyphs = [];
   let x = margin;
@@ -250,8 +266,11 @@ export function layoutText(text, measure, options = {}) {
     line += 1;
   };
 
-  const place = (glyph, allowWrap = true) => {
-    const glyphWidth = Math.max(1, measure(glyph));
+  const place = (glyph, allowWrap = true, wordSpace = false) => {
+    // Vary only single word spaces. Keep indentation and tab stops regular.
+    const extra = gapRng && wordSpace && x > margin
+      ? fontSize * options.fluency * (0.04 + gapRng() * 0.1) : 0;
+    const glyphWidth = Math.max(1, measure(glyph)) + extra;
     if (allowWrap && x > margin && x + glyphWidth > margin + usable && glyph.trim()) nextLine();
     glyphs.push({ glyph, x, y, line, width: glyphWidth });
     x += glyphWidth + (glyph.trim() ? spacing : 0);
@@ -271,7 +290,7 @@ export function layoutText(text, measure, options = {}) {
     const tokenWidth = tokenGlyphs.reduce((total, glyph) => total + Math.max(1, measure(glyph)) + (glyph.trim() ? spacing : 0), 0);
     const isWord = token.trim().length > 0;
     if (isWord && tokenWidth <= usable && x > margin && x + tokenWidth > margin + usable) nextLine();
-    for (const glyph of tokenGlyphs) place(glyph, tokenWidth > usable);
+    for (const glyph of tokenGlyphs) place(glyph, tokenWidth > usable, token === ' ');
   }
 
   return {
@@ -593,9 +612,10 @@ function drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, inst
   const glyph = getStrokeGlyph(item.glyph, profile.construction, profile.writingStyle, glyphVariant);
   const paths = varyStrokePathsKinematic(
     [...glyph.paths, ...glyph.marks],
-    dynamics.shapeVariation * writer.shapeVariation,
+    dynamics.shapeVariation * writer.shapeVariation * (1 - 0.32 * dynamics.fluency),
     rng,
     instanceSeed,
+    dynamics.fluency,
   );
   const scale = strokeScale(profile.size);
   const reservoir = profile.instrument === 'pencil' ? 1 : profile.reservoir / 100;
@@ -608,7 +628,7 @@ function drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, inst
   ctx.translate(item.x + state.x, item.y + state.y);
   ctx.rotate(rotation);
   ctx.scale(state.scaleX, state.scaleY);
-  ctx.transform(1, 0, dynamics.shear + writer.shearOffset, 1, 0, 0);
+  ctx.transform(1, 0, dynamics.shear + writer.shearOffset + state.lean, 1, 0, 0);
   ctx.strokeStyle = profile.inkColor;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -671,7 +691,7 @@ function drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, inst
   if (!left) return;
   const project = ([x, y]) => {
     const dy = (y - 22) * scale;
-    const dx = (x * scale + dy * (dynamics.shear + writer.shearOffset)) * state.scaleX;
+    const dx = (x * scale + dy * (dynamics.shear + writer.shearOffset + state.lean)) * state.scaleX;
     return {
       x: item.x + state.x + dx * Math.cos(rotation) - dy * state.scaleY * Math.sin(rotation),
       y: item.y + state.y + dx * Math.sin(rotation) + dy * state.scaleY * Math.cos(rotation),
@@ -697,7 +717,8 @@ function nextWriterState(previous, dynamics, writer, rng) {
 function drawConnector(ctx, previous, current, profile, dynamics, rng, style) {
   if (!previous || !current || previous.line !== current.line) return;
   const chance = (profile.connection / 100) * (0.38 + (profile.speed / 100) * 0.54);
-  if (rng() >= chance) return;
+  // Keep zero disconnected and increase joins gradually for fluent script.
+  if (rng() >= chance + dynamics.fluency * chance * (1 - chance)) return;
   const { x: startX, y: startY } = previous.exit;
   const { x: endX, y: endY } = current.entry;
   const gap = endX - startX;
@@ -729,6 +750,7 @@ export function createHandwritingDocument(text, inputProfile = {}) {
   const pageHeight = pageSize.height;
   const pageMargin = profile.pageSize === 'business' ? 66 : DOCUMENT_PAGE_MARGIN;
   const writer = deriveWriterStyle(profile);
+  const dynamics = deriveDynamics(profile);
   const source = String(text || ' ');
   const measuredGlyphWidths = new Map();
   let layoutIndex = 0;
@@ -746,6 +768,8 @@ export function createHandwritingDocument(text, inputProfile = {}) {
     fontSize: profile.size,
     lineHeight: profile.lineHeight,
     spacing: profile.spacing,
+    fluency: dynamics.fluency,
+    seed: profile.seed,
   });
   const lineStep = profile.size * profile.lineHeight;
   const firstBaseline = pageMargin + profile.size;
@@ -796,7 +820,6 @@ export function createHandwritingDocument(text, inputProfile = {}) {
       const rng = createRng(`strokes:${profile.seed}:${profile.writingStyle}:${source}:page:${pageIndex}`);
       drawPaper(ctx, pageWidth, pageHeight, profile, paperRng);
       const style = instrumentStyle(profile);
-      const dynamics = deriveDynamics(profile);
       let state = {
         x: 0,
         y: 0,
@@ -805,6 +828,9 @@ export function createHandwritingDocument(text, inputProfile = {}) {
         scaleX: writer.widthScale,
         scaleY: writer.heightScale,
       };
+      const motion = createRng(`motion:${profile.seed}:${pageIndex}`);
+      let rise = 0;
+      let lean = 0;
       let previousAnchors;
       let previousLine = pages[pageIndex][0]?.line ?? 1;
 
@@ -815,6 +841,13 @@ export function createHandwritingDocument(text, inputProfile = {}) {
           previousLine = item.line;
         }
         state = nextWriterState(state, dynamics, writer, rng);
+        // Hold a shared slant and ease toward a new baseline between words.
+        if (dynamics.fluency && (!previousAnchors || previousAnchors.line !== item.line)) {
+          rise = (motion() - 0.5) * profile.size * 0.09;
+          lean = (motion() - 0.5) * 0.14 - 0.065;
+        }
+        state.lean = lean * dynamics.fluency;
+        state.y += (rise - state.y) * 0.24 * dynamics.fluency;
         const anchors = drawGlyph(ctx, item, state, profile, dynamics, writer, rng, style, item.instanceIndex);
         drawConnector(ctx, previousAnchors, anchors, profile, dynamics, rng, style);
         previousAnchors = anchors;

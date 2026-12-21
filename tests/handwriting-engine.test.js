@@ -284,3 +284,27 @@ test('A4 paginates the same lines reproducibly with more room than Letter', () =
   assert.equal(first.pageCount, Math.ceil(first.lineCount / first.linesPerPage));
   assert.equal(first.pageCount, a4().pageCount);
 });
+
+test('fluent script varies single word spaces reproducibly and preserves indentation', () => {
+  const layout = seed => layoutText('  one two three\tfour', () => 10, {
+    seed, fluency: 1, fontSize: 30, spacing: 0,
+  }).glyphs.filter(item => item.glyph === ' ').map(item => item.width);
+  const widths = layout(912);
+  assert.deepEqual(widths, layout(912));
+  assert.notDeepEqual(widths, layout(716));
+  assert.notEqual(widths[2], widths[3]);
+  assert.ok(widths.slice(2, 4).every(width => width >= 11.2 && width <= 14.2));
+  assert.deepEqual(widths.slice(0, 2), [10, 10]);
+  assert.deepEqual(widths.slice(4), [10, 10, 10, 10]);
+});
+
+test('baseline correction preserves height variation and leaves print alone', () => {
+  const points = [[[0, 22], [1, 1]]];
+  const warp = fluency => varyStrokePathsKinematic(points, 0.5, createRng(15), 912, fluency)[0];
+  const original = warp(0);
+  const corrected = warp(1);
+  assert.ok(Math.abs(corrected[0][1] - 22) < Math.abs(original[0][1] - 22));
+  assert.ok(Math.abs((original[0][1] - original[1][1]) - (corrected[0][1] - corrected[1][1])) < 1e-10);
+  assert.equal(deriveDynamics({ writingStyle: 'print', readability: 100 }).fluency, 0);
+  assert.equal(deriveDynamics({ writingStyle: 'cursive', readability: 80 }).fluency, 0);
+});
