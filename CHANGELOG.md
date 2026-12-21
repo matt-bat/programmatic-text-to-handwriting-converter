@@ -58,8 +58,6 @@ First tagged public release.
 
 ### Changed
 
-- Scribble Dynamics v7 steadies high-readability cursive around the baseline, varies slant and spacing between words, and smooths small bends. The new word spacing can change line breaks for existing seeds.
-
 - Increased maximum readability while retaining the existing 0 to 100 control range and its established behavior through 90 percent
 - Reused Unicode segmentation and glyph measurements to reduce long-document style-switch latency
 - Relicensed this revised version under PolyForm Noncommercial 1.0.0, with required credit and no licensed commercial or profit-seeking paywalled use
