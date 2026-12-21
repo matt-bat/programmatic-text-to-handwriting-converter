@@ -1,50 +1,58 @@
-<p align="center">
-  <img src="src/assets/scribble-lab-mark.svg" width="88" alt="Scribble Lab mark">
-</p>
-
-<h1 align="center">Programmatic Text-to-Handwriting Converter</h1>
+<h1 align="center">
+  <a href="https://matt-bat.github.io/programmatic-text-to-handwriting-converter/"><img src="docs/media/readme-hero.png" width="100%" alt="Scribble Lab text-to-handwriting converter. A handwritten note reads ‘Meet me by the lake. Bring a sketchbook and a pencil.’"></a>
+</h1>
 
 <p align="center">
-  The Scribble Lab browser app converts text into naturally varied handwriting with programmed vector strokes. It uses no AI model, machine learning, or handwriting training data.
+  <a href="https://matt-bat.github.io/programmatic-text-to-handwriting-converter/"><strong>Open the live demo</strong></a> &nbsp; · &nbsp;
+  <a href="#create-handwriting">Quick&nbsp;guide</a> &nbsp; · &nbsp;
+  <a href="#developer-quick-start">Run&nbsp;locally</a> &nbsp; · &nbsp;
+  <a href="#contributing">Contribute</a>
 </p>
+
+**Scribble Lab** turns plain text and Markdown into cursive or print pages you can save as a PDF. Your text stays in your browser. It draws each stroke locally with JavaScript and Canvas. There’s no AI model, account or upload step.
 
 <p align="center">
   <a href="https://github.com/matt-bat/programmatic-text-to-handwriting-converter/actions/workflows/ci.yml"><img alt="Continuous integration status" src="https://github.com/matt-bat/programmatic-text-to-handwriting-converter/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://matt-bat.github.io/programmatic-text-to-handwriting-converter/"><img alt="Open the live demo" src="https://img.shields.io/badge/demo-open%20in%20browser-58766c"></a>
-  <a href="LICENSE"><img alt="PolyForm Noncommercial 1.0.0 license" src="https://img.shields.io/badge/license-PolyForm%20NC%201.0.0-6f5bd3"></a>
-  <a href="https://ko-fi.com/matt0bat"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/support-Ko--fi-f28c6f"></a>
+  <a href="LICENSE"><img alt="PolyForm Noncommercial 1.0.0 license" src="https://img.shields.io/badge/license-PolyForm%20NC%201.0.0-445578"></a>
+  <a href="https://ko-fi.com/matt0bat"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/support-Ko--fi-e65a30"></a>
 </p>
 
-> Like this project? You can [support ongoing development on Ko-fi](https://ko-fi.com/matt0bat), helping me maintain existing tools and release more public projects.
+## One note, four ways
 
-## What this project is
+[![The words “A quiet morning by the water” in blue fountain pen on ruled paper, pencil on a grid, red marker on yellow paper and a worn monochrome scan.](docs/media/readme-samples.png)](docs/media/readme-samples.png)
 
-Scribble Lab is a local-first, programmatic text-to-handwriting converter for cursive and print documents. It does not paste a handwriting font repeatedly and it does not ask an AI to draw the page. Instead, its JavaScript renderer starts with public-domain vector letterforms and applies reproducible geometry, motion, pressure, pen, ink, spacing, and paper rules to every character.
+Try typing **little hills, still water, strong coffee** in cursive. Look closely at the repeated letters. Each one bends a little differently, while neighboring letters share a slant and baseline. Choose **New sample** to try another writer, or keep the seed and settings to reproduce a page.
 
-Here, *synthetic handwriting* simply means handwriting-like output rendered by software. It does not mean AI-generated handwriting.
+## Create handwriting
 
-> **No AI is used to generate the handwriting.** The runtime contains no model weights, machine-learning library, training pipeline, inference step, prompt service, or generative-AI API. It never learns from handwriting samples. All generation happens locally through deterministic JavaScript math and Canvas 2D drawing commands.
+[![Scribble Lab at 95% readability with a typed trail journal on the left and the live cursive page on the right.](docs/screenshots/workspace-v7.png)](docs/screenshots/workspace-v7.png)
 
-Because the generator is seeded, the same text, seed, and settings reproduce the same document. Selecting **New sample** changes the seed and produces a different but still deterministic writer and page.
+1. **[Open the app](https://matt-bat.github.io/programmatic-text-to-handwriting-converter/)** and paste text or import a `.txt`, `.md` or `.markdown` file. Documents can contain up to 50,000 graphemes.
+2. **Choose Cursive or Print.** For a journal like the one above, start with Cursive, 95% Expected Readability and seed `43182`. Adjust letter size independently.
+3. **Pick your materials.** Try a fountain pen on ruled paper, or add folds, coffee stains and a monochrome scan for an OCR test page.
+4. **Choose a page size and export.** Preview Letter, A4, Legal, 5 × 7 card, business card or square pages. Select **Export PDF**, then **Save as PDF** in the print dialog.
 
-[Try the live browser demo](https://matt-bat.github.io/programmatic-text-to-handwriting-converter/) or follow the local setup below.
+Save a profile to reuse the settings without saving the source text.
 
-## Developer quick start
+<details>
+<summary><strong>Explore the controls, mobile layout and multi-page preview</strong></summary>
 
-Prerequisites: Node.js 20+, npm, Python 3.10+, and a current browser.
+[Watch the interface demo](docs/media/programmatic-handwriting-demo.gif) · [Mobile layout](docs/screenshots/scribble-lab-mobile.png)
 
-```bash
-git clone https://github.com/matt-bat/programmatic-text-to-handwriting-converter.git
-cd programmatic-text-to-handwriting-converter
-npm ci
-npm start
-```
+| Hand motion | Paper and ink |
+| --- | --- |
+| ![Slant, pressure and motion controls](docs/screenshots/scribble-lab-motion-controls.png) | ![Material controls and page preview](docs/screenshots/scribble-lab-materials.png) |
+| **Simulated wear and scanning** | **Multi-page documents** |
+| ![Scan with stains, creases and edge damage](docs/screenshots/scribble-lab-scanned-damage.png) | ![Page navigation in a long document](docs/screenshots/scribble-lab-paged-preview.png) |
 
-Open `http://127.0.0.1:4173`. The Python process is only a static-file server; the application itself is framework-free browser JavaScript with no build step, backend, API, database, account system, analytics, remote fonts, or environment variables.
+</details>
 
-Run deterministic unit and syntax checks with `npm run check`. The full Playwright workflow suite is available through `npm run test:browser` after installing its browser binaries.
+## How it works
 
-## How it works, step by step
+The renderer starts with [public-domain Hershey vector letterforms](THIRD_PARTY_ASSETS.md). A seed sets the writer’s proportions, then the engine varies individual strokes, carries motion across letters and simulates ink transfer on paper. You can inspect the [rendering code](src/handwriting-engine.js) or [compare samples and benchmark long documents](docs/contributing/rendering-changes.md#compare-readability-and-benchmark-long-documents).
+
+<details>
+<summary><strong>Follow a page from text input to PDF</strong></summary>
 
 1. **Read and normalize the input.** The app accepts typed text or a local text/Markdown file. Markdown is converted into handwriting-friendly headings, lists, links, quotations, tables, and code conventions. Text stays in the browser.
 2. **Split text into human-readable characters.** A grapheme-aware segmenter keeps accented characters and combined Unicode symbols together, then a word-preserving layout engine wraps lines and paginates the document.
@@ -63,79 +71,78 @@ There is no probabilistic model hidden inside these steps. The apparent naturaln
 
 For a code-level walkthrough, read [How programmatic handwriting works](docs/articles/how-programmatic-handwriting-works.md).
 
-## Where the natural variance comes from
+</details>
 
-Natural-looking variation needs both difference and continuity. Pure randomness would make letters jump around; exact repetition would look like a font. The renderer balances the two:
+## Developer quick start
 
-- **Document-level consistency:** the seed creates one overall writer profile for proportions, slant, rotation, motion, and pressure.
-- **Character-level difference:** each glyph instance receives its own repeatable warp, scale, bend, offset, and micro-motion.
-- **Neighbor-to-neighbor continuity:** smoothed state carries baseline drift, rotation, size, and pressure phase forward, so changes develop gradually.
-- **Tool-specific marks:** pen angle, pressure, reservoir, graphite grain, marker layering, and paper surface alter individual path segments.
-- **Seeded reproducibility:** every variation comes from deterministic pseudo-random values. A seed creates variety without making results irreproducible.
+Prerequisites: Node.js 20+, npm, Python 3.10+, and a current browser.
 
-This is an approximation of handwriting dynamics, not a biometric model. It is designed to create generic, identity-free writing and cannot learn, copy, match, or authenticate a real person's handwriting.
+```bash
+git clone https://github.com/matt-bat/programmatic-text-to-handwriting-converter.git
+cd programmatic-text-to-handwriting-converter
+npm ci
+npm start
+```
+
+Open `http://127.0.0.1:4173`. The Python process is only a static-file server; the application itself is framework-free browser JavaScript with no build step, backend, API, database, account system, analytics, remote fonts, or environment variables.
+
+Run deterministic unit and syntax checks with `npm run check`. The full Playwright workflow suite is available through `npm run test:browser` after installing its browser binaries.
+
+## Validate the project
+
+Run the syntax and deterministic unit checks:
+
+```bash
+npm run check
+```
+
+Run the complete browser workflow suite:
+
+```bash
+./node_modules/.bin/playwright install chromium firefox webkit
+npm run test:browser
+```
+
+The browser suite covers Chromium, Firefox, and WebKit. It checks writing-style differences, seeded repeatability, repeated-letter variation, paper formats, randomized stain and fire damage, monochrome scan output, parameter sensitivity, Markdown import, 50,000-character pagination, PDF preparation, responsive layout, keyboard navigation, metadata privacy, local-only runtime behavior, and automated WCAG A and AA rules.
+
+<details>
+<summary><strong>Project map</strong></summary>
+
+```text
+index.html                   Application shell and accessible controls
+src/app.js                   UI state, document preview, profiles, and PDF preparation
+src/document-import.js       Text and Markdown validation and readable formatting
+src/handwriting-engine.js    Deterministic pagination and physical stroke simulation
+src/stroke-font.js           Bundled vector glyph parsing and measurement
+src/assets/                  Public-domain stroke data and project graphics
+src/profile-store.js         Bounded browser profile persistence
+src/styles.css               Responsive print-room visual system
+tests/                       Unit and cross-browser workflow tests
+docs/architecture.md         Rendering, privacy, and compatibility design
+docs/operations.md           Local operation and verification details
+docs/contributing/           Focused guides for development, rendering, and documentation changes
+docs/license-and-safety-rationale.md
+                             Why the project uses a noncommercial license and a strict safety boundary
+ROADMAP.md                   Current priorities and contribution ideas
+```
+
+</details>
+
+## Contributing
+
+Bug reports, accessibility improvements, tests, documentation, and identity-free rendering improvements are welcome. Features that ingest or imitate a real person’s handwriting or signature are outside the project scope and will not be accepted.
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md), then use the focused [contributor guides](docs/contributing/README.md) for local development, rendering changes, and documentation work. The [roadmap](ROADMAP.md) lists useful areas to help. Read [SAFETY.md](SAFETY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening a pull request. Report sensitive security concerns through the private reporting instructions in [SECURITY.md](SECURITY.md).
+
+For usage questions, examples, rendering experiments, and feature design, join [GitHub Discussions](https://github.com/matt-bat/programmatic-text-to-handwriting-converter/discussions). Use Issues for reproducible bugs and scoped implementation requests.
+
+If Scribble Lab helps with your work, [support development on Ko-fi](https://ko-fi.com/matt0bat).
 
 ## Intent and safety
 
 The application is intentionally identity-free. It does not accept handwriting samples, font files, images, signatures, author labels, or other material that could condition the generator on a real person. It does not provide tracing, writer matching, signature generation, or style extraction. Text and Markdown are processed locally in the browser, and saved profiles contain parameters only.
 
 Please use Scribble Lab for synthetic document creation, education, accessibility work, design exploration, and privacy-conscious optical character recognition testing. Do not use it to impersonate a person, reproduce a signature, misrepresent authorship, or create deceptive documents. Read the complete [safety policy](SAFETY.md) before proposing a new input or identity-related feature.
-
-> If Scribble Lab is useful to you, you can [support its continued development on Ko-fi](https://ko-fi.com/matt0bat). Support is optional and helps Matthew Bateman maintain the project.
-
-## What makes it different
-
-- Cursive and non-cursive print use distinct bundled vector constructions.
-- Character generation is fully programmatic and uses no AI model or training dataset.
-- Every character instance receives seeded geometric deformation.
-- Correlated writer state preserves overall consistency across a sample.
-- Repeated letters vary without losing their recognizable construction.
-- [Compare cursive and print samples or benchmark long documents locally](docs/contributing/rendering-changes.md#compare-readability-and-benchmark-long-documents).
-- Expected Readability coordinates several physical parameters through one approachable 0 to 100 control, with an extra clarity finish in the final ten percent.
-- Detailed controls model speed, pressure, grip tension, wrist angle, slant, spacing, connection, and reservoir level.
-- Ballpoint, fountain pen, pencil, and marker models respond differently along each stroke.
-- Line consistency models uneven pressure and intermittent pigment transfer independently of the writing tool.
-- Ruled, grid, printer, colored, ivory, bright, and recycled papers can be combined with adjustable crumpling, fold, stain, fire, and smoke damage.
-- Optional monochrome scan simulation and scan quality create deterministic degraded-document variants.
-- Letter, A4, Legal, 5 × 7 card, business-card, and square pages appear as a paginated preview and retain their physical PDF dimensions.
-- Parameter profiles can be saved locally without retaining source text.
-- Plain text and common Markdown structures can be imported up to 50,000 grapheme characters.
-- Long documents paginate into the selected physical page format for PDF export.
-- The same seed and parameters reproduce the same synthetic document across supported browsers.
-
-## Preview
-
-![Scribble Lab switching between seeded cursive and print output](docs/media/programmatic-handwriting-demo.gif)
-
-| Desktop workspace | Hand motion controls |
-|:---:|:---:|
-| ![Scribble Lab desktop workspace](docs/screenshots/scribble-lab-desktop.png) | ![Scribble Lab hand motion controls](docs/screenshots/scribble-lab-motion-controls.png) |
-
-![Scribble Lab materials and stroke construction](docs/screenshots/scribble-lab-materials.png)
-
-| Scanned fire, fold, and stain damage | Bounded multi-page preview |
-|:---:|:---:|
-| ![Scribble Lab scanned-document damage simulation](docs/screenshots/scribble-lab-scanned-damage.png) | ![Scribble Lab paginated document preview](docs/screenshots/scribble-lab-paged-preview.png) |
-
-![Scribble Lab maximum-readability cursive](docs/screenshots/scribble-lab-max-cursive.png)
-
-<p align="center">
-  <img src="docs/screenshots/scribble-lab-mobile.png" width="390" alt="Scribble Lab mobile layout">
-</p>
-
-## Create handwriting
-
-1. Type or paste text into the source pane. You can also open a `.txt`, `.md`, or `.markdown` file.
-2. Choose Cursive or Print.
-3. Move Expected Readability for a coordinated result, or tune the detailed motion and material controls. Letter size remains independently adjustable. The final clarity range progressively regularizes cursive deformation, spacing, and transfer without removing seeded writer character.
-4. Choose a paper stock and page format. Colored stock enables its own color picker.
-5. Add document wear and select any combination of crumpling, fold creases, water or coffee stains, and fire or smoke damage. Moving the wear slider creates a fresh pattern; zero remains clean.
-6. Optionally enable Scanned document and tune scan quality.
-7. Select New sample to generate a different seeded writer and wear pattern.
-8. Save useful parameter combinations as local profiles.
-9. Select Export PDF, then choose Save as PDF in the browser print dialog.
-
-Markdown headings, lists, task markers, links, quotes, tables, emphasis, and fenced code are converted into conventions that a person could naturally write by hand.
 
 ## Privacy model
 
@@ -163,51 +170,6 @@ Corporate or commercial use is not granted by the public noncommercial license. 
 Scribble Lab is provided as is, without warranties or guarantees about accuracy, legibility, fitness for a particular purpose, legal suitability, uninterrupted operation, or the acceptability of generated documents. You are responsible for the text you provide, the files you create, compliance with applicable laws and policies, and how generated material is stored, represented, and shared.
 
 To the fullest extent allowed by law, Matthew Bateman and project contributors are not liable for loss, damage, claims, costs, or consequences arising from use, inability to use, misuse, modification, redistribution, or generated output. This is a plain-language summary. The warranty and liability terms in the [license](LICENSE) control, and legal enforceability can vary by jurisdiction.
-
-## Validate the project
-
-Run the syntax and deterministic unit checks:
-
-```bash
-npm run check
-```
-
-Run the complete browser workflow suite:
-
-```bash
-./node_modules/.bin/playwright install chromium firefox webkit
-npm run test:browser
-```
-
-The browser suite covers Chromium, Firefox, and WebKit. It checks writing-style differences, seeded repeatability, repeated-letter variation, paper formats, randomized stain and fire damage, monochrome scan output, parameter sensitivity, Markdown import, 50,000-character pagination, PDF preparation, responsive layout, keyboard navigation, metadata privacy, local-only runtime behavior, and automated WCAG A and AA rules.
-
-## Project map
-
-```text
-index.html                   Application shell and accessible controls
-src/app.js                   UI state, document preview, profiles, and PDF preparation
-src/document-import.js       Text and Markdown validation and readable formatting
-src/handwriting-engine.js    Deterministic pagination and physical stroke simulation
-src/stroke-font.js           Bundled vector glyph parsing and measurement
-src/assets/                  Public-domain stroke data and project graphics
-src/profile-store.js         Bounded browser profile persistence
-src/styles.css               Responsive print-room visual system
-tests/                       Unit and cross-browser workflow tests
-docs/architecture.md         Rendering, privacy, and compatibility design
-docs/operations.md           Local operation and verification details
-docs/contributing/           Focused guides for development, rendering, and documentation changes
-docs/license-and-safety-rationale.md
-                             Why the project uses a noncommercial license and a strict safety boundary
-ROADMAP.md                   Current priorities and contribution ideas
-```
-
-## Contributing
-
-Bug reports, accessibility improvements, tests, documentation, and identity-free rendering improvements are welcome. Features that ingest or imitate a real person’s handwriting or signature are outside the project scope and will not be accepted.
-
-Start with [CONTRIBUTING.md](CONTRIBUTING.md), then use the focused [contributor guides](docs/contributing/README.md) for local development, rendering changes, and documentation work. The [roadmap](ROADMAP.md) lists useful areas to help. Read [SAFETY.md](SAFETY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening a pull request. Report sensitive security concerns through the private reporting instructions in [SECURITY.md](SECURITY.md).
-
-For usage questions, examples, rendering experiments, and feature design, join [GitHub Discussions](https://github.com/matt-bat/programmatic-text-to-handwriting-converter/discussions). Use Issues for reproducible bugs and scoped implementation requests.
 
 ## License and credit
 
