@@ -46,3 +46,29 @@ test('a failed print releases pages and allows a retry', async ({ page }) => {
   await button.click();
   await expect(page.locator('.print-page').first()).toBeAttached();
 });
+
+test('Chromium emits one physical PDF sheet per preview page for every format', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright PDF generation uses Chromium');
+  await page.goto('/');
+  await page.evaluate(() => { window.print = () => { window.prepared = true; }; });
+  await page.getByLabel('Source text').fill('A page of ink.\n'.repeat(35));
+  await page.getByRole('tab', { name: /materials/i }).click();
+  for (const [format, width, height] of [
+    ['letter', 612, 792], ['a4', 595.28, 841.89], ['legal', 612, 1008],
+    ['cardstock', 360, 504], ['business', 252, 144], ['square', 432, 432],
+  ]) {
+    await page.getByLabel('Paper size').selectOption(format);
+    await page.evaluate(() => { window.prepared = false; });
+    await page.getByRole('button', { name: 'Export PDF' }).click();
+    await page.waitForFunction(() => window.prepared);
+    const count = Number(await page.locator('#pageCount').textContent());
+    expect(count).toBeGreaterThan(1);
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    const boxes = [...pdf.toString('latin1').matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
+    expect(boxes, format).toHaveLength(count);
+    for (const [, w, h] of boxes) {
+      expect(Math.abs(Number(w) - width), format).toBeLessThan(1.5);
+      expect(Math.abs(Number(h) - height), format).toBeLessThan(1.5);
+    }
+  }
+});
