@@ -416,7 +416,8 @@ elements.paperTextureToggle.addEventListener('change', () => {
 
 for (const id of PARAMETER_IDS) {
   const element = elements[id];
-  const eventName = ['SELECT', 'INPUT'].includes(element.tagName) && ['range', 'number', 'color'].includes(element.type) ? 'input' : 'change';
+  // Some WebKit ports expose color inputs as text fields. Keep live updates there too.
+  const eventName = element.matches('input[type=range], input[type=number], input[type=color]') ? 'input' : 'change';
   element.addEventListener(eventName, () => {
     updateOutput(id);
     if (id === 'readability') {
