@@ -482,13 +482,13 @@ test('visible workflows have no automated WCAG A or AA violations', async ({ pag
   expect(dialog.violations).toEqual([]);
 });
 
-test('runtime is self-contained with no external requests', async ({ page }) => {
+test('runtime is self-contained with no external requests', async ({ page, baseURL }) => {
   const externalRequests = [];
   const failedResponses = [];
   const pageErrors = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.origin !== new URL(page.url()).origin) externalRequests.push(request.url());
+    if (url.origin !== new URL(baseURL).origin) externalRequests.push(request.url());
   });
   page.on('response', (response) => {
     if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);

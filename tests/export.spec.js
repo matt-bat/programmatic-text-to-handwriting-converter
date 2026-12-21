@@ -72,3 +72,23 @@ test('Chromium emits one physical PDF sheet per preview page for every format', 
     }
   }
 });
+
+test('a canvas failure during snapshot preparation leaves export usable', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#engineStatus')).toHaveText('Ready');
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function () {
+      HTMLCanvasElement.prototype.getContext = original;
+      throw new Error('Canvas unavailable');
+    };
+    window.print = () => {};
+  });
+  const button = page.getByRole('button', { name: 'Export PDF' });
+  await button.click();
+  await expect(page.locator('#systemMessage')).toContainText('PDF export failed');
+  await expect(page.locator('#engineStatus')).toHaveText('Ready');
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(page.locator('.print-page canvas').first()).toBeAttached();
+});

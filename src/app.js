@@ -519,11 +519,7 @@ elements.newSeedButton.addEventListener('click', () => {
 let releasePreviousPrint = null;
 
 elements.pdfButton.addEventListener('click', async () => {
-  render();
-  const exportDocument = currentDocument;
   elements.pdfButton.disabled = true;
-  elements.engineStatus.textContent = 'Preparing PDF';
-  setSystemMessage(`Preparing ${exportDocument.pageCount.toLocaleString()} PDF ${exportDocument.pageCount === 1 ? 'page' : 'pages'}`);
   releasePreviousPrint?.();
   let cleanupTimer;
   const release = () => {
@@ -535,6 +531,11 @@ elements.pdfButton.addEventListener('click', async () => {
   };
   releasePreviousPrint = release;
   try {
+    window.clearTimeout(renderTimer);
+    render();
+    const exportDocument = currentDocument;
+    elements.engineStatus.textContent = 'Preparing PDF';
+    setSystemMessage(`Preparing ${exportDocument.pageCount.toLocaleString()} PDF ${exportDocument.pageCount === 1 ? 'page' : 'pages'}`);
     elements.printDocument.style.setProperty('--print-page-width', exportDocument.printWidth);
     elements.printDocument.style.setProperty('--print-page-height', exportDocument.printHeight);
     setPrintPageSize(exportDocument);
